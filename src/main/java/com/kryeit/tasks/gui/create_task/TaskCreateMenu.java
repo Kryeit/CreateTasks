@@ -1,5 +1,6 @@
-package com.kryeit.tasks.gui;
+package com.kryeit.tasks.gui.create_task;
 
+import com.kryeit.tasks.tasks.Task;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -52,9 +53,10 @@ public class TaskCreateMenu extends AbstractContainerMenu {
     public ItemStack quickMoveStack(Player player, int index) {
         if (index >= this.containerRows * 9) {
             ItemStack stack = this.slots.get(index).getItem();
-            if (!stack.isEmpty() && this.slots.get(12).mayPlace(stack)) {
-                TaskCreateContainer container = (TaskCreateContainer) this.container;
-                container.handleItemDrop(12, stack);
+            TaskCreateContainer container = (TaskCreateContainer) this.container;
+
+            if (!stack.isEmpty() && container.getDraft().type == Task.Type.ITEMS) {
+                container.handleItemDrop(11, stack);
                 this.slots.get(index).set(ItemStack.EMPTY);
             }
         }
@@ -69,22 +71,40 @@ public class TaskCreateMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int dragType, ClickType clickType, Player p) {
-        super.clicked(slotId, dragType, clickType, p);
-
         ServerPlayer player = (ServerPlayer) p;
         TaskCreateContainer container = (TaskCreateContainer) this.container;
 
-        if (slotId == 22) {
-            player.closeContainer();
-            return;
-        }
-
         if (slotId < 0 || slotId >= this.containerRows * 9) return;
 
-        boolean shift = clickType == ClickType.QUICK_MOVE;
+        // Handle item drops on slot 11 BEFORE calling super
+        if (slotId == 11 && clickType == ClickType.PICKUP && dragType == 0 &&
+                container.getDraft().type == Task.Type.ITEMS) {
+            ItemStack cursorStack = this.getCarried();
+            if (!cursorStack.isEmpty()) {
+                container.handleItemDrop(11, cursorStack);
+                this.setCarried(ItemStack.EMPTY);
+                return;
+            }
+        }
 
+        super.clicked(slotId, dragType, clickType, p);
+
+        // Handle right-clicks for time selectors
+        if (clickType == ClickType.PICKUP && dragType == 1) {
+            if (slotId == 14) {
+                container.getDraft().cycleAdLifetime(false);
+                container.populate();
+                return;
+            } else if (slotId == 15) {
+                container.getDraft().cycleResolutionLifetime(false);
+                container.populate();
+                return;
+            }
+        }
+
+        // Handle left clicks
         if (clickType == ClickType.PICKUP && dragType == 0) {
-            container.handleSlotClick(slotId, player, shift);
+            container.handleSlotClick(slotId, player, false);
         } else if (clickType == ClickType.QUICK_MOVE) {
             container.handleSlotClick(slotId, player, true);
         }
@@ -97,7 +117,7 @@ public class TaskCreateMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return this.getSlotIndex() == 12;
+            return this.getSlotIndex() == 11;
         }
 
         @Override

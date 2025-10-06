@@ -1,4 +1,4 @@
-package com.kryeit.tasks.gui;
+package com.kryeit.tasks.gui.create_task;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;

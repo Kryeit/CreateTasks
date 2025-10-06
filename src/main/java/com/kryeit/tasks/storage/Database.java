@@ -1,17 +1,17 @@
 package com.kryeit.tasks.storage;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kryeit.tasks.Config;
 import com.kryeit.tasks.tasks.Task;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.jdbi.v3.core.Jdbi;
-import org.jdbi.v3.core.mapper.reflect.BeanMapper;
-import org.jdbi.v3.core.mapper.reflect.ConstructorMapper;
 import org.jdbi.v3.jackson2.Jackson2Plugin;
 
-import java.util.HashMap;
+import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
 
 public class Database {
@@ -27,7 +27,30 @@ public class Database {
         JDBI = Jdbi.create(new HikariDataSource(hikariConfig));
         JDBI.installPlugin(new Jackson2Plugin());
 
-        JDBI.registerRowMapper(ConstructorMapper.factory(Task.class));
+        JDBI.registerRowMapper(Task.class, (rs, ctx) -> {
+            try {
+                return new Task(
+                        rs.getLong("id"),
+                        UUID.fromString(rs.getString("player")),
+                        rs.getString("assignee") != null ? UUID.fromString(rs.getString("assignee")) : null,
+                        rs.getString("description"),
+                        Task.Type.valueOf(rs.getString("type")),
+                        MAPPER.readValue(rs.getString("goals"), new TypeReference<List<String>>() {}),
+                        Task.Status.valueOf(rs.getString("status")),
+                        rs.getBoolean("manual"),
+                        rs.getInt("x"),
+                        rs.getInt("y"),
+                        rs.getInt("z"),
+                        rs.getLong("ad_lifetime"),
+                        rs.getLong("resolution_lifetime"),
+                        rs.getTimestamp("creation"),
+                        rs.getTimestamp("acceptation"),
+                        rs.getTimestamp("completion")
+                );
+            } catch (JsonProcessingException e) {
+                throw new SQLException("Failed to parse goals JSON", e);
+            }
+        });
     }
 
     public static Jdbi getJdbi() {

@@ -1,7 +1,9 @@
-package com.kryeit.tasks.gui;
+package com.kryeit.tasks.gui.create_task;
 
 import com.kryeit.tasks.tasks.Task;
+import com.kryeit.tasks.tasks.TaskContainerUtil;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -10,6 +12,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,18 +29,43 @@ public class TaskCreateContainer extends SimpleContainer {
         populate();
     }
 
-    private void populate() {
+    public void populate() {
         for (int i = 0; i < getContainerSize(); i++) {
             setItem(i, ItemStack.EMPTY);
         }
 
+        for (int i = 0; i < 9; i++) {
+            setItem(i, createPaneItem());
+        }
+        for (int i = 18; i < 27; i++) {
+            setItem(i, createPaneItem());
+        }
+        setItem(9, createPaneItem());
+        setItem(17, createPaneItem());
+
         setItem(10, createDescriptionItem());
-        setItem(12, createItemsOrFluidItem());
-        setItem(13, createManualItem());
-        setItem(14, createLocationItem());
+        setItem(11, createItemsOrFluidItem());
+        setItem(12, createManualItem());
+        setItem(13, createLocationItem());
+        setItem(14, createAdLifetimeItem());
+        setItem(15, createResolutionLifetimeItem());
         setItem(16, createSubmitItem());
-        setItem(18, createTypeSwitchItem());
-        setItem(22, createExitItem());
+        setItem(22, createTypeSwitchItem());
+    }
+
+    private ItemStack createPaneItem() {
+        ItemStack stack = null;
+        switch (draft.type) {
+            case ITEMS -> stack = Items.ORANGE_STAINED_GLASS_PANE.getDefaultInstance();
+            case FLUIDS -> stack = Items.CYAN_STAINED_GLASS_PANE.getDefaultInstance();
+        }
+
+        if (stack == null) {
+            stack = Items.GRAY_STAINED_GLASS_PANE.getDefaultInstance();
+        }
+
+        stack.set(DataComponents.ITEM_NAME, Component.literal(" "));
+        return stack;
     }
 
     private ItemStack createDescriptionItem() {
@@ -131,11 +159,13 @@ public class TaskCreateContainer extends SimpleContainer {
 
     private ItemStack createManualItem() {
         ItemStack stack = draft.manual ? Items.LIME_DYE.getDefaultInstance() : Items.GRAY_DYE.getDefaultInstance();
-        stack.set(DataComponents.ITEM_NAME, Component.literal("Manual Review")
+        stack.set(DataComponents.ITEM_NAME, Component.literal("Do you want to be given the items manually?")
                 .withStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW).withItalic(false)));
 
         List<Component> lore = new ArrayList<>();
         lore.add(Component.literal("Click to toggle")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false)));
+        lore.add(Component.literal("If yes, items may be given to you directly (by dropping them to you)")
                 .withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false)));
         lore.add(Component.literal("Current: " + (draft.manual ? "YES" : "NO"))
                 .withStyle(Style.EMPTY.withColor(ChatFormatting.WHITE).withItalic(false)));
@@ -155,14 +185,62 @@ public class TaskCreateContainer extends SimpleContainer {
         lore.add(Component.literal("Click to set current location")
                 .withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false)));
 
+        lore.add(Component.literal("Or run ").withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withItalic(false)).append(
+                Component.literal("/task create ").withStyle(Style.EMPTY.withColor(ChatFormatting.GOLD).withItalic(false)).append(
+                        Component.literal("again but looking at the CONTAINER you want to link")
+                                .withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withItalic(false))
+                )
+        ));
+
         if (draft.x == null) {
             lore.add(Component.literal("Current: NONE")
                     .withStyle(Style.EMPTY.withColor(ChatFormatting.WHITE).withItalic(false)));
         } else {
             lore.add(Component.literal("Current: " + draft.x + ", " + draft.y + ", " + draft.z)
                     .withStyle(Style.EMPTY.withColor(ChatFormatting.WHITE).withItalic(false)));
+
+            BlockEntity be = TaskContainerUtil.getContainer(new BlockPos(draft.x, draft.y, draft.z));
+
+            String message = be != null ? " (linked to " + be.getBlockState().getBlock().getName().getString() + ")" : " (not linked to any SUITABLE container) (CHEST/BARREL/FLUID_INTERFACE/ITEM_INTERFACE)";
+            lore.add(Component.literal(message)
+                    .withStyle(Style.EMPTY.withColor(ChatFormatting.RED).withItalic(false)));
+
         }
         lore.add(Component.literal("Shift+Click to clear")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_GRAY).withItalic(false)));
+
+        stack.set(DataComponents.LORE, new ItemLore(lore));
+        return stack;
+    }
+
+    private ItemStack createAdLifetimeItem() {
+        ItemStack stack = Items.CLOCK.getDefaultInstance();
+        stack.set(DataComponents.ITEM_NAME, Component.literal("Ad Lifetime")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW).withItalic(false)));
+
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal("The time interval the ad will be active")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false)));
+        lore.add(Component.literal("Current: " + draft.getAdLifetimeLabel())
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.WHITE).withItalic(false)));
+        lore.add(Component.literal("Left click: next | Right click: previous")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_GRAY).withItalic(false)));
+
+        stack.set(DataComponents.LORE, new ItemLore(lore));
+        return stack;
+    }
+
+    private ItemStack createResolutionLifetimeItem() {
+        ItemStack stack = Items.CLOCK.getDefaultInstance();
+        stack.set(DataComponents.ITEM_NAME, Component.literal("Resolution Lifetime")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW).withItalic(false)));
+
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.literal("The time interval the asignee has to complete the task")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false)));
+        lore.add(Component.literal("Current: " + draft.getResolutionLifetimeLabel())
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.WHITE).withItalic(false)));
+        lore.add(Component.literal("Left click: next | Right click: previous")
                 .withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_GRAY).withItalic(false)));
 
         stack.set(DataComponents.LORE, new ItemLore(lore));
@@ -205,13 +283,6 @@ public class TaskCreateContainer extends SimpleContainer {
         return stack;
     }
 
-    private ItemStack createExitItem() {
-        ItemStack stack = Items.BARRIER.getDefaultInstance();
-        stack.set(DataComponents.ITEM_NAME, Component.literal("Exit")
-                .withStyle(Style.EMPTY.withColor(ChatFormatting.RED).withItalic(false)));
-        return stack;
-    }
-
     public void handleSlotClick(int slotId, ServerPlayer player, boolean shift) {
         if (shift) {
             handleShiftClick(slotId);
@@ -226,7 +297,7 @@ public class TaskCreateContainer extends SimpleContainer {
                 });
                 player.closeContainer();
             }
-            case 12 -> {
+            case 11 -> {
                 if (draft.type == Task.Type.FLUIDS) {
                     ChatInputHandler.promptForInput(player, "fluid description", input -> {
                         draft.fluidDescription = input;
@@ -235,14 +306,22 @@ public class TaskCreateContainer extends SimpleContainer {
                     player.closeContainer();
                 }
             }
-            case 13 -> {
+            case 12 -> {
                 draft.manual = !draft.manual;
                 populate();
             }
-            case 14 -> {
+            case 13 -> {
                 draft.x = (int) player.getX();
                 draft.y = (int) player.getY();
                 draft.z = (int) player.getZ();
+                populate();
+            }
+            case 14 -> {
+                draft.cycleAdLifetime(true);
+                populate();
+            }
+            case 15 -> {
+                draft.cycleResolutionLifetime(true);
                 populate();
             }
             case 16 -> {
@@ -253,7 +332,7 @@ public class TaskCreateContainer extends SimpleContainer {
                     player.closeContainer();
                 }
             }
-            case 18 -> {
+            case 22 -> {
                 draft.type = draft.type == Task.Type.ITEMS ? Task.Type.FLUIDS : Task.Type.ITEMS;
                 populate();
             }
@@ -263,42 +342,53 @@ public class TaskCreateContainer extends SimpleContainer {
     private void handleShiftClick(int slotId) {
         switch (slotId) {
             case 10 -> draft.clearDescription();
-            case 12 -> {
+            case 11 -> {
                 if (draft.type == Task.Type.ITEMS) {
                     draft.clearItems();
                 } else {
                     draft.clearFluidDescription();
                 }
             }
-            case 13 -> draft.clearManual();
-            case 14 -> draft.clearLocation();
+            case 13 -> draft.clearLocation();
         }
         populate();
     }
 
     public void handleItemDrop(int slotId, ItemStack stack) {
-        if (slotId == 12 && draft.type == Task.Type.ITEMS) {
-            draft.items.add(stack.copy());
+        if (slotId == 11 && draft.type == Task.Type.ITEMS) {
+            ItemStack copy = stack.copy();
+            draft.items.add(copy);
             populate();
         }
+    }
+
+    public TaskDraftManager.TaskDraft getDraft() {
+        return draft;
     }
 
     private void createTask() {
         List<ItemStack> goals = draft.type == Task.Type.ITEMS ? draft.items : List.of();
 
-        Task.createTask(
-                player.getUUID(),
-                draft.description,
-                draft.type,
-                goals,
-                draft.manual,
-                draft.x,
-                draft.y,
-                draft.z
-        );
+        try {
+            Task.createTask(
+                    player.getUUID(),
+                    draft.description,
+                    draft.type,
+                    goals,
+                    draft.manual,
+                    draft.x,
+                    draft.y,
+                    draft.z,
+                    draft.getAdLifetimeHours(),
+                    draft.getResolutionLifetimeHours()
+            );
 
-        TaskDraftManager.clearDraft(player.getUUID());
-        player.sendSystemMessage(Component.literal("Task created successfully")
-                .withStyle(ChatFormatting.GREEN));
+            TaskDraftManager.clearDraft(player.getUUID());
+            player.sendSystemMessage(Component.literal("Task created successfully")
+                    .withStyle(ChatFormatting.GREEN));
+        } catch (Exception e) {
+            player.sendSystemMessage(Component.literal("Failed to create task: " + e.getMessage())
+                    .withStyle(ChatFormatting.RED));
+        }
     }
 }

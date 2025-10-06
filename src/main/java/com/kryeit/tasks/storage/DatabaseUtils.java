@@ -27,7 +27,10 @@ public class DatabaseUtils {
                         x INT NOT NULL,
                         y INT NOT NULL,
                         z INT NOT NULL,
+                        ad_lifetime BIGINT NOT NULL,
+                        resolution_lifetime BIGINT NOT NULL,
                         creation TIMESTAMP NOT NULL DEFAULT NOW(),
+                        acceptation TIMESTAMP,
                         completion TIMESTAMP
                     );
                     """);

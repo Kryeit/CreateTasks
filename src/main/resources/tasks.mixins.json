@@ -4,11 +4,7 @@
   "package": "com.kryeit.tasks.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "MinecraftServerMixin",
-    "PlayerManagerMixin",
-    "ServerLoginNetworkHandlerMixin",
-    "ServerPlayerMixin",
-    "ServerPlayNetworkMixin"
+    "MinecraftServerMixin"
   ],
   "client": [
   ],
